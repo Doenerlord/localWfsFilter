@@ -135,4 +135,32 @@ describe("addons/localWfsFilter/core/filterEvaluator.js", () => {
         expect(evaluateFilter(ast, {"ogdwien:GROBDATIERUNG": "Spätmittelalter"})).to.be.true;
         expect(evaluateFilter(ast, {GROBDATIERUNG: "Römerzeit"})).to.be.false;
     });
+
+    it("evaluates 10,000 features well within 50ms", () => {
+        const ast = parseJsonFilter({
+                operator: "AND",
+                conditions: [
+                    {property: "schulform", operator: "eq", value: "Grundschule", matchCase: false},
+                    {property: "kapazitaet", operator: "gte", value: 100}
+                ]
+            }),
+            dataset = Array.from({length: 10000}, (_, idx) => ({
+                schulform: idx % 2 === 0 ? "Grundschule" : "Gymnasium",
+                kapazitaet: 50 + (idx % 200)
+            })),
+            start = performance.now();
+
+        let matches = 0;
+
+        for (let i = 0; i < dataset.length; i++) {
+            if (evaluateFilter(ast, dataset[i])) {
+                matches++;
+            }
+        }
+
+        const elapsed = performance.now() - start;
+
+        expect(matches).to.be.greaterThan(0);
+        expect(elapsed).to.be.lessThan(50);
+    });
 });

@@ -229,4 +229,47 @@ describe("addons/localWfsFilter/integration/layerFilterManager.js", () => {
         expect(rawSource.getFeatures()).to.have.lengthOf(1);
         expect(rawSource.getFeatures()[0].get("id")).to.equal(1);
     });
+
+    it("filters two layers sharing the same WFS service independently", async () => {
+        const sourceA = new VectorSource(),
+            sourceB = new VectorSource(),
+            layerA = {
+                attributes: {
+                    id: "wfs_grundschulen",
+                    url: "https://example.org/wfs",
+                    localFilter: {type: "json", rule: {property: "typ", operator: "eq", value: "Grundschule"}}
+                },
+                getLayer: () => ({getSource: () => sourceA})
+            },
+            layerB = {
+                attributes: {
+                    id: "wfs_gymnasien",
+                    url: "https://example.org/wfs",
+                    localFilter: {type: "json", rule: {property: "typ", operator: "eq", value: "Gymnasium"}}
+                },
+                getLayer: () => ({getSource: () => sourceB})
+            };
+
+        /**
+         * Creates a fresh pair of test features.
+         * @returns {Feature[]} Array of features.
+         */
+        function sharedFeatures () {
+            return [
+                makeFeature({id: 1, typ: "Grundschule"}),
+                makeFeature({id: 2, typ: "Gymnasium"})
+            ];
+        }
+
+        await attachFilterToLayer(layerA);
+        await attachFilterToLayer(layerB);
+
+        sourceA.addFeatures(sharedFeatures());
+        sourceB.addFeatures(sharedFeatures());
+        sourceA.dispatchEvent("featuresloadend");
+        sourceB.dispatchEvent("featuresloadend");
+
+        expect(sourceA.getFeatures().map(f => f.get("typ"))).to.deep.equal(["Grundschule"]);
+        expect(sourceB.getFeatures().map(f => f.get("typ"))).to.deep.equal(["Gymnasium"]);
+    });
 });
