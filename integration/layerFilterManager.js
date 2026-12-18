@@ -80,7 +80,15 @@ export async function attachFilterToLayer (layer) {
     }
     filteredSources.add(rawSource);
 
-    const failSafe = localFilter.failSafe === "showAll" ? "showAll" : "hideAll";
+    let failSafe = "hideAll";
+
+    if (localFilter.failSafe === "showAll" || localFilter.failSafe === "hideAll") {
+        failSafe = localFilter.failSafe;
+    }
+    else if (localFilter.failSafe !== undefined) {
+        console.warn(`[localWfsFilter] Layer "${layerId}": Unknown failSafe "${localFilter.failSafe}", defaulting to "hideAll".`);
+    }
+
     let resolvedAst = null,
         loadCompleted = false;
 

@@ -148,6 +148,37 @@ describe("addons/localWfsFilter/integration/layerFilterManager.js", () => {
         expect(errorStub.calledWithMatch("[localWfsFilter] Layer \"broken_show\":")).to.be.true;
     });
 
+    it("defaults failSafe to 'hideAll' on network error and warns on unknown failSafe value", async () => {
+        const errorStub = sinon.stub(console, "error"),
+            warnStub = sinon.stub(console, "warn"),
+            defaultSource = new VectorSource({features: [makeFeature({id: 1})]}),
+            unknownFailSafeSource = new VectorSource({features: [makeFeature({id: 2})]}),
+            defaultLayer = {
+                attributes: {
+                    id: "network_err_layer",
+                    localFilter: {type: "xml", url: "./offline.xml"}
+                },
+                getLayer: () => ({getSource: () => defaultSource})
+            },
+            unknownLayer = {
+                attributes: {
+                    id: "unknown_failsafe_layer",
+                    localFilter: {type: "xml", url: "./offline.xml", failSafe: "invalidMode"}
+                },
+                getLayer: () => ({getSource: () => unknownFailSafeSource})
+            };
+
+        sinon.stub(globalThis, "fetch").rejects(new Error("Network failure"));
+
+        await attachFilterToLayer(defaultLayer);
+        await attachFilterToLayer(unknownLayer);
+
+        expect(defaultSource.getFeatures()).to.have.lengthOf(0);
+        expect(unknownFailSafeSource.getFeatures()).to.have.lengthOf(0);
+        expect(errorStub.calledWithMatch("[localWfsFilter] Layer \"network_err_layer\": Network failure")).to.be.true;
+        expect(warnStub.calledWithMatch("[localWfsFilter] Layer \"unknown_failsafe_layer\": Unknown failSafe")).to.be.true;
+    });
+
     it("hooks into layers added later via Maps/addLayer action", async () => {
         sinon.stub(console, "debug");
 
