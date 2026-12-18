@@ -160,6 +160,36 @@ describe("addons/localWfsFilter/core/xmlFilterParser.js", () => {
         });
     });
 
+    it("parses ogc:Filter nested inside wfs:GetFeature and wfs:Query", () => {
+        const xml = `
+            <wfs:GetFeature service="WFS" version="1.1.0"
+                xmlns:ogdwien="https://www.wien.gv.at/ogdwien"
+                xmlns:wfs="http://www.opengis.net/wfs"
+                xmlns:ogc="http://www.opengis.net/ogc">
+                <wfs:Query typeName="ogdwien:ARCHAEODATIERUNGOGD" srsName="EPSG:3857">
+                    <ogc:Filter>
+                        <ogc:PropertyIsLike wildCard="*" singleChar="." escapeChar="!">
+                            <ogc:PropertyName>ogdwien:GROBDATIERUNG</ogc:PropertyName>
+                            <ogc:Literal>*Spätmittelalter*</ogc:Literal>
+                        </ogc:PropertyIsLike>
+                    </ogc:Filter>
+                </wfs:Query>
+            </wfs:GetFeature>
+        `,
+            ast = parseXmlFilter(xml);
+
+        expect(ast).to.deep.equal({
+            type: AST_NODE_TYPES.COMPARISON,
+            operator: COMPARISON_OPERATORS.LIKE,
+            property: "ogdwien:GROBDATIERUNG",
+            pattern: "*Spätmittelalter*",
+            wildCard: "*",
+            singleChar: ".",
+            escapeChar: "!",
+            matchCase: true
+        });
+    });
+
     it("throws clear errors on invalid XML or unsupported operators", () => {
         expect(() => parseXmlFilter("")).to.throw("non-empty string");
         expect(() => parseXmlFilter(null)).to.throw("non-empty string");

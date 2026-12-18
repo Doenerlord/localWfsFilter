@@ -112,4 +112,27 @@ describe("addons/localWfsFilter/core/filterEvaluator.js", () => {
         expect(evaluateFilter(xmlAst, {schulform: "Grundschule", status: "geschlossen"})).to.be.false;
         expect(evaluateFilter(xmlAst, {schulform: "Gymnasium", status: "aktiv"})).to.be.false;
     });
+
+    it("resolves namespace-prefixed property names from wfs:GetFeature XML filters", () => {
+        const xml = `
+                <wfs:GetFeature service="WFS" version="1.1.0"
+                    xmlns:ogdwien="https://www.wien.gv.at/ogdwien"
+                    xmlns:wfs="http://www.opengis.net/wfs"
+                    xmlns:ogc="http://www.opengis.net/ogc">
+                    <wfs:Query typeName="ogdwien:ARCHAEODATIERUNGOGD" srsName="EPSG:3857">
+                        <ogc:Filter>
+                            <ogc:PropertyIsLike wildCard="*" singleChar="." escapeChar="!">
+                                <ogc:PropertyName>ogdwien:GROBDATIERUNG</ogc:PropertyName>
+                                <ogc:Literal>*Spätmittelalter*</ogc:Literal>
+                            </ogc:PropertyIsLike>
+                        </ogc:Filter>
+                    </wfs:Query>
+                </wfs:GetFeature>
+            `,
+            ast = parseXmlFilter(xml);
+
+        expect(evaluateFilter(ast, {GROBDATIERUNG: "Hoch- und Spätmittelalter"})).to.be.true;
+        expect(evaluateFilter(ast, {"ogdwien:GROBDATIERUNG": "Spätmittelalter"})).to.be.true;
+        expect(evaluateFilter(ast, {GROBDATIERUNG: "Römerzeit"})).to.be.false;
+    });
 });

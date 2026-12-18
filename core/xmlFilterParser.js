@@ -206,6 +206,30 @@ function parseFilterElement (element) {
 }
 
 /**
+ * Finds the first descendant element with localName === "Filter" (e.g. inside wfs:GetFeature/wfs:Query).
+ * @param {Element} root The document root element.
+ * @returns {Element|null} The Filter element or null if not found.
+ */
+function findFilterElement (root) {
+    if (root.localName === "Filter") {
+        return root;
+    }
+
+    const queue = [...getElementChildren(root)];
+
+    while (queue.length > 0) {
+        const current = queue.shift();
+
+        if (current.localName === "Filter") {
+            return current;
+        }
+        queue.push(...getElementChildren(current));
+    }
+
+    return null;
+}
+
+/**
  * Parses an OGC Filter Encoding 1.1.0 or 2.0 XML string into an internal filter AST.
  * @param {string} xmlString The OGC XML filter string.
  * @returns {Object} The root AST node.
@@ -224,10 +248,11 @@ export function parseXmlFilter (xmlString) {
         throw new Error("Invalid XML filter document");
     }
 
-    const root = doc.documentElement;
+    const root = doc.documentElement,
+        filterEl = findFilterElement(root);
 
-    if (root.localName === "Filter") {
-        const children = getElementChildren(root);
+    if (filterEl) {
+        const children = getElementChildren(filterEl);
 
         if (children.length !== 1) {
             throw new Error(`<Filter> element must contain exactly one root condition, found ${children.length}`);

@@ -166,13 +166,38 @@ function matchLike (input, ast) {
 }
 
 /**
+ * Resolves a property value from feature properties, falling back to the
+ * unprefixed local name if the filter property includes a XML namespace prefix (e.g. "ogdwien:GROBDATIERUNG").
+ * @param {Object} properties Feature properties object.
+ * @param {string} propertyName Property name from the filter AST.
+ * @returns {*} Property value or undefined.
+ */
+function resolvePropertyValue (properties, propertyName) {
+    if (Object.prototype.hasOwnProperty.call(properties, propertyName)) {
+        return properties[propertyName];
+    }
+
+    const colonIndex = propertyName.indexOf(":");
+
+    if (colonIndex !== -1) {
+        const localName = propertyName.slice(colonIndex + 1);
+
+        if (Object.prototype.hasOwnProperty.call(properties, localName)) {
+            return properties[localName];
+        }
+    }
+
+    return undefined;
+}
+
+/**
  * Evaluates a comparison AST node against a feature properties object.
  * @param {Object} ast The comparison AST node.
  * @param {Object} properties Feature properties object.
  * @returns {boolean} Evaluation result.
  */
 function evaluateComparison (ast, properties) {
-    const propVal = properties[ast.property];
+    const propVal = resolvePropertyValue(properties, ast.property);
 
     if (ast.operator === COMPARISON_OPERATORS.IS_NULL) {
         return propVal === null || propVal === undefined || propVal === "";
