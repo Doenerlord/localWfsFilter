@@ -1,0 +1,7 @@
+{
+  "name": "localWfsFilter",
+  "version": "0.1.0",
+  "description": "Client-side WFS filter AddOn for Masterportal",
+  "main": "index.js",
+  "type": "module"
+}
