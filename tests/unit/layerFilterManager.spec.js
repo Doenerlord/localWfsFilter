@@ -272,4 +272,40 @@ describe("addons/localWfsFilter/integration/layerFilterManager.js", () => {
         expect(sourceA.getFeatures().map(f => f.get("typ"))).to.deep.equal(["Grundschule"]);
         expect(sourceB.getFeatures().map(f => f.get("typ"))).to.deep.equal(["Gymnasium"]);
     });
+
+    it("recursively attaches filters to child layers of GROUP layers", async () => {
+        const filteredSource = new VectorSource(),
+            unfilteredSource = new VectorSource(),
+            filteredChild = {
+                attributes: {
+                    id: "group_child_filtered",
+                    localFilter: {type: "json", rule: {property: "aktiv", operator: "eq", value: true}}
+                },
+                getLayer: () => ({getSource: () => filteredSource})
+            },
+            unfilteredChild = {
+                attributes: {id: "group_child_unfiltered"},
+                getLayer: () => ({getSource: () => unfilteredSource})
+            },
+            groupLayer = {
+                attributes: {id: "test_group", typ: "GROUP"},
+                getLayerSource: () => [filteredChild, unfilteredChild]
+            };
+
+        await attachFilterToLayer(groupLayer);
+
+        filteredSource.addFeatures([
+            makeFeature({id: 1, aktiv: true}),
+            makeFeature({id: 2, aktiv: false})
+        ]);
+        unfilteredSource.addFeatures([
+            makeFeature({id: 3, aktiv: true}),
+            makeFeature({id: 4, aktiv: false})
+        ]);
+        filteredSource.dispatchEvent("featuresloadend");
+        unfilteredSource.dispatchEvent("featuresloadend");
+
+        expect(filteredSource.getFeatures().map(f => f.get("id"))).to.deep.equal([1]);
+        expect(unfilteredSource.getFeatures().map(f => f.get("id"))).to.deep.equal([3, 4]);
+    });
 });

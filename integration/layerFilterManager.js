@@ -60,6 +60,13 @@ export function applyFilterToSource (source, ast, failSafe = "hideAll") {
  * @returns {Promise<void>} Promise that resolves once initial filter setup completes.
  */
 export async function attachFilterToLayer (layer) {
+    const childLayers = typeof layer?.getLayerSource === "function" ? layer.getLayerSource() : null;
+
+    if (Array.isArray(childLayers)) {
+        await Promise.all(childLayers.map(child => attachFilterToLayer(child)));
+        return;
+    }
+
     const localFilter = layer?.attributes?.localFilter;
 
     if (!localFilter) {
