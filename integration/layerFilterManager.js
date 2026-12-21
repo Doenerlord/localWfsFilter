@@ -6,6 +6,13 @@ import {loadFilterAst} from "../core/filterLoader.js";
 const filteredSources = new WeakSet();
 
 /**
+ * Custom event dispatched on the raw VectorSource after static local filtering completes.
+ * Used by companion add-ons (e.g. dynamicWfsFilter) to snapshot only pre-filtered features.
+ * @type {string}
+ */
+export const LOCAL_FILTER_APPLIED_EVENT = "localFilter:applied";
+
+/**
  * Resolves the underlying raw VectorSource (unwrapping ol/source/Cluster if present).
  * @param {Object|null|undefined} source The OpenLayers layer source.
  * @returns {Object|null} The raw VectorSource or null if unavailable.
@@ -40,6 +47,10 @@ export function applyFilterToSource (source, ast, failSafe = "hideAll") {
                 source.removeFeature(feature);
             });
         }
+        source.localFilterApplied = true;
+        if (typeof source.dispatchEvent === "function") {
+            source.dispatchEvent(LOCAL_FILTER_APPLIED_EVENT);
+        }
         return;
     }
 
@@ -52,6 +63,11 @@ export function applyFilterToSource (source, ast, failSafe = "hideAll") {
             source.removeFeature(feature);
         }
     });
+
+    source.localFilterApplied = true;
+    if (typeof source.dispatchEvent === "function") {
+        source.dispatchEvent(LOCAL_FILTER_APPLIED_EVENT);
+    }
 }
 
 /**
